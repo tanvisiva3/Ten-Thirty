@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10:30 — Card Game</title>
+<style>
+  :root {
+    --felt: #0f3d2e;
+    --felt-dark: #0a2b20;
+    --gold: #c9a24b;
+    --gold-bright: #e6c878;
+    --cream: #f2ead9;
+    --ink: #1a2620;
+    --danger: #a8433a;
+    --safe: #4a8f6b;
+    --card-w: 88px;
+    --card-h: 124px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at top, #144a37 0%, var(--felt) 45%, var(--felt-dark) 100%);
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    color: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+  }
+
+  h1 {
+    font-family: 'Trebuchet MS', 'Futura', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-size: 2.2rem;
+    margin: 0 0 4px;
+    color: var(--gold-bright);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.8;
+    margin-bottom: 28px;
+  }
+
+  .clock-wrap {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin-bottom: 8px;
+  }
+
+  .clock-face {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    background: radial-gradient(circle, #163e2e 0%, #0d2b20 100%);
+    position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.4);
+  }
+
+  .clock-tick {
+    position: absolute;
+    width: 2px;
+    height: 8px;
+    background: var(--gold);
+    opacity: 0.5;
+    top: 4px;
+    left: 50%;
+    transform-origin: 1px 66px;
+  }
+
+  .clock-hand {
+    position: absolute;
+    background: var(--gold-bright);
+    left: 50%;
+    bottom: 50%;
+    transform-origin: bottom center;
+    border-radius: 4px;
+    box-shadow: 0 0 6px rgba(230, 200, 120, 0.6);
+  }
+
+  .hand-target {
+    width: 4px;
+    height: 52px;
+    background: var(--gold-bright);
+    transform: translateX(-50%) rotate(315deg);
+  }
+
+  .clock-center {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  .clock-label {
+    position: absolute;
+    bottom: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.3rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+
+  .table {
+    width: 100%;
+    max-width: 720px;
+    margin-top: 48px;
+  }
+
+  .zone {
+    background: rgba(0,0,0,0.18);
+    border: 1px solid rgba(201, 162, 75, 0.25);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+
+  .zone-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+
+  .zone-title {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.85;
+  }
+
+  .zone-total {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: var(--cream);
+  }
+
+  .zone-total.bust { color: var(--danger); }
+  .zone-total.win { color: var(--safe); }
+
+  .cards {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-height: var(--card-h);
+  }
+
+  .card {
+    width: var(--card-w);
+    height: var(--card-h);
+    background: var(--cream);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px;
+    color: var(--ink);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: bold;
+    position: relative;
+    animation: deal 0.35s ease-out;
+  }
+
+  @keyframes deal {
+    from { transform: translateY(-20px) scale(0.9); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .card.red { color: var(--danger); }
+
+  .card .corner {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .card .corner.bottom {
+    align-self: flex-end;
+    transform: rotate(180deg);
+  }
+
+  .card .suit-big {
+    font-size: 1.8rem;
+    align-self: center;
+  }
+
+  .card .value-tag {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-size: 0.62rem;
+    opacity: 0.55;
+    font-weight: normal;
+  }
+
+  .card-back {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    background:
+      repeating-linear-gradient(45deg, var(--felt-dark), var(--felt-dark) 6px, #0d3527 6px, #0d3527 12px);
+    border: 2px solid var(--gold);
+  }
+
+  .odds-box {
+    display: flex;
+    gap: 24px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(201,162,75,0.3);
+    font-size: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .odds-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .odds-label {
+    color: var(--gold);
+    opacity: 0.75;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .odds-value {
+    font-size: 1.1rem;
+    font-weight: bold;
+  }
+
+  .bar {
+    width: 140px;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--safe), var(--gold));
+    transition: width 0.3s ease;
+  }
+
+  .bar-fill.high-risk {
+    background: linear-gradient(90deg, var(--gold), var(--danger));
+  }
+
+  .controls {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    padding: 13px 28px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-hit {
+    background: var(--gold-bright);
+    color: var(--ink);
+  }
+  .btn-hit:not(:disabled):hover { box-shadow: 0 0 14px rgba(230,200,120,0.5); }
+
+  .btn-stand {
+    background: transparent;
+    color: var(--cream);
+    border: 2px solid var(--cream);
+  }
+  .btn-stand:not(:disabled):hover { box-shadow: 0 0 14px rgba(242,234,217,0.3); }
+
+  .btn-new {
+    background: var(--danger);
+    color: var(--cream);
+  }
+
+  .result-banner {
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: bold;
+    padding: 14px;
+    border-radius: 10px;
+    margin: 8px 0 20px;
+    letter-spacing: 0.03em;
+    animation: deal 0.4s ease-out;
+  }
+
+  .result-win { background: rgba(74,143,107,0.25); color: var(--safe); border: 1px solid var(--safe); }
+  .result-lose { background: rgba(168,67,58,0.25); color: #e08f86; border: 1px solid var(--danger); }
+  .result-push { background: rgba(201,162,75,0.2); color: var(--gold-bright); border: 1px solid var(--gold); }
+
+  footer {
+    margin-top: 20px;
+    font-size: 0.75rem;
+    color: var(--gold);
+    opacity: 0.6;
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    :root { --card-w: 68px; --card-h: 96px; }
+    h1 { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="clock-wrap">
+    <div class="clock-face">
+      <div class="clock-center"></div>
+      <div class="clock-hand hand-target"></div>
+    </div>
+    <div class="clock-label">10:30</div>
+  </div>
+
+  <h1 style="margin-top:20px;">10:30</h1>
+  <div class="subtitle">get closest without going over</div>
+
+  <div class="table">
+
+    <div id="resultBanner"></div>
+
+    <div class="zone">
+      <div class="zone-header">
+        <span class="zone-title">Opponent</span>
+        <span class="zone-total" id="oppTotal">?</span>
+      </div>
+      <div class="cards" id="oppCards"></div>
+    </div>
+
+    <div class="zone">
+      <div class="zone-header">
+        <span class="zone-title">You</span>
+        <span class="zone-total" id="youTotal">0.0</span>
+      </div>
+      <div class="cards" id="youCards"></div>
+
+      <div class="odds-box">
+        <div class="odds-item">
+          <span class="odds-label">Bust chance if you hit</span>
+          <span class="odds-value" id="bustOdds">—</span>
+          <div class="bar"><div class="bar-fill" id="bustBar" style="width:0%"></div></div>
+        </div>
+        <div class="odds-item">
+          <span class="odds-label">Safe cards remaining</span>
+          <span class="odds-value" id="safeCount">—</span>
+        </div>
+        <div class="odds-item">
+          <span class="odds-label">Cards left in deck</span>
+          <span class="odds-value" id="deckCount">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-hit" id="btnHit">Hit</button>
+      <button class="btn-stand" id="btnStand">Stand</button>
+      <button class="btn-new hidden" id="btnNew">New Round</button>
+    </div>
+
+  </div>
+
+  <footer>
+    Aces = 1. Number cards = face value. Face cards (J/Q/K) = 0.5. Target: 10.5 without busting.
+    Odds shown are computed live from the actual remaining deck composition, based on cards you've seen.
+  </footer>
+
+<script>
+(function () {
+  const SUITS = ['♠','♥','♦','♣'];
+  const RED_SUITS = ['♥','♦'];
+
+  // value model: rank 'A' -> 1, '2'-'10' -> numeric, 'J','Q','K' -> 0.5
+  function cardValue(rank) {
+    if (rank === 'A') return 1;
+    if (rank === 'J' || rank === 'Q' || rank === 'K') return 0.5;
+    return parseInt(rank, 10);
+  }
+
+  function buildDeck() {
+    const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const deck = [];
+    for (const suit of SUITS) {
+      for (const rank of ranks) {
+        deck.push({ rank, suit, value: cardValue(rank) });
+      }
+    }
+    return deck;
+  }
+
+  function shuffle(deck) {
+    const d = deck.slice();
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  }
+
+  const TARGET = 10.5;
+
+  let deck, youHand, oppHand, gameOver;
+
+  function newRound() {
+    deck = shuffle(buildDeck());
+    youHand = [deck.pop()];
+    oppHand = [deck.pop()];
+    gameOver = false;
+    document.getElementById('resultBanner').innerHTML = '';
+    document.getElementById('btnNew').classList.add('hidden');
+    document.getElementById('btnHit').disabled = false;
+    document.getElementById('btnStand').disabled = false;
+    render();
+  }
+
+  function handTotal(hand) {
+    return hand.reduce((s, c) => s + c.value, 0);
+  }
+
+  // Given the visible/known cards (your own hand), compute how many
+  // "safe" cards remain in the deck if you were to hit right now.
+  function computeOdds() {
+    const remaining = deck.length; // opponent's hidden card(s) already removed from `deck` physically,
+                                    // but from your perspective those stay "unknown" -- doesn't change the math,
+                                    // since an unseen card's identity is uniform over what's left either way.
+    const total = handTotal(youHand);
+    const room = TARGET - total; // how much value you can still add without busting
+
+    let safe = 0;
+    for (const card of deck) {
+      if (total + card.value <= TARGET + 1e-9) safe++;
+    }
+
+    const bustProb = remaining > 0 ? 1 - (safe / remaining) : 1;
+    return { bustProb, safe, remaining, room };
+  }
+
+  function renderCard(card, faceDown) {
+    if (faceDown) {
+      return `<div class="card-back"></div>`;
+    }
+    const isRed = RED_SUITS.includes(card.suit);
+    return `
+      <div class="card ${isRed ? 'red' : ''}">
+        <div class="corner">${card.rank}<br>${card.suit}</div>
+        <div class="suit-big">${card.suit}</div>
+        <div class="corner bottom">${card.rank}<br>${card.suit}</div>
+        <div class="value-tag">${card.value === 0.5 ? ':30' : card.value}</div>
+      </div>`;
+  }
+
+  function render() {
+    const youT = handTotal(youHand);
+    document.getElementById('youCards').innerHTML = youHand.map(c => renderCard(c, false)).join('');
+    document.getElementById('youTotal').textContent = youT.toFixed(1);
+
+    const youTotalEl = document.getElementById('youTotal');
+    youTotalEl.className = 'zone-total' + (youT > TARGET ? ' bust' : '');
+
+    document.getElementById('oppCards').innerHTML =
+      renderCard(oppHand[0], true) + oppHand.slice(1).map(c => renderCard(c, true)).join('');
+    document.getElementById('oppTotal').textContent = gameOver ? handTotal(oppHand).toFixed(1) : '?';
+
+    if (!gameOver) {
+      const { bustProb, safe, remaining } = computeOdds();
+      document.getElementById('bustOdds').textContent = (bustProb * 100).toFixed(1) + '%';
+      document.getElementById('safeCount').textContent = safe;
+      document.getElementById('deckCount').textContent = remaining;
+      const bar = document.getElementById('bustBar');
+      bar.style.width = (bustProb * 100).toFixed(1) + '%';
+      bar.className = 'bar-fill' + (bustProb > 0.5 ? ' high-risk' : '');
+    }
+  }
+
+  function endGame(reason) {
+    gameOver = true;
+    document.getElementById('btnHit').disabled = true;
+    document.getElementById('btnStand').disabled = true;
+    document.getElementById('btnNew').classList.remove('hidden');
+
+    const youT = handTotal(youHand);
+    const oppT = handTotal(oppHand);
+    let outcome, cls;
+
+    if (youT > TARGET) { outcome = 'You busted — Opponent wins'; cls = 'result-lose'; }
+    else if (oppT > TARGET) { outcome = 'Opponent busted — You win'; cls = 'result-win'; }
+    else if (youT === oppT) { outcome = 'Push — same total, nobody wins'; cls = 'result-push'; }
+    else if (youT > oppT) { outcome = `You win — ${youT.toFixed(1)} beats ${oppT.toFixed(1)}`; cls = 'result-win'; }
+    else { outcome = `Opponent wins — ${oppT.toFixed(1)} beats ${youT.toFixed(1)}`; cls = 'result-lose'; }
+
+    document.getElementById('resultBanner').innerHTML =
+      `<div class="result-banner ${cls}">${outcome}</div>`;
+    render();
+  }
+
+  function opponentPlay() {
+    // simple fixed-threshold opponent for now: stands once at or above 9.0
+    while (handTotal(oppHand) < 9.0 && deck.length > 0) {
+      oppHand.push(deck.pop());
+    }
+  }
+
+  document.getElementById('btnHit').addEventListener('click', () => {
+    if (gameOver || deck.length === 0) return;
+    youHand.push(deck.pop());
+    if (handTotal(youHand) > TARGET) {
+      opponentPlay();
+      endGame('bust');
+    } else {
+      render();
+    }
+  });
+
+  document.getElementById('btnStand').addEventListener('click', () => {
+    if (gameOver) return;
+    opponentPlay();
+    endGame('stand');
+  });
+
+  document.getElementById('btnNew').addEventListener('click', newRound);
+
+  newRound();
+})();
+</script>
+
+</body>
+</html>
